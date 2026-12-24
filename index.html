@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Closed: Gautam</title>
+<style>
+  :root{--bg:#0e1116;--fg:#e8e6df;--dim:#8b93a1;--up:#3ecf8e;--down:#ff5d5d}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--fg);font-family:ui-monospace,Consolas,monospace;line-height:1.6}
+  section{max-width:720px;margin:0 auto;padding:40px 20px;text-align:center}
+  h1{font-size:clamp(28px,7vw,52px);line-height:1.15;margin:8px 0}
+  p,.meta{color:var(--dim)}
+  a{color:var(--up)}
+  button{font:inherit;color:var(--fg);background:#171c24;border:1px solid #2a303b;border-radius:8px;cursor:pointer;padding:14px}
+  #board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;font-size:18px}
+  #board button.right{border-color:var(--up);color:var(--up)}
+  #board button.wrong{border-color:var(--down);color:var(--down)}
+  #bar{height:6px;background:var(--up);width:100%;margin-top:16px}
+  .card{border:1px solid #2a303b;border-radius:8px;padding:20px;margin:14px 0;text-align:left}
+  ul{padding-left:20px;margin-top:8px}
+</style>
+</head>
+<body>
+<section>
+  <p style="color:var(--down)">ERR_BAD_DATA</p>
+  <h1>Spot the typo.</h1>
+  <p>One number is wrong. Tap it before time runs out. Get 5 to unlock my experience.</p>
+  <div id="bar"></div>
+  <p id="label" style="margin-top:12px">Made-up numbers, real panic.</p>
+  <div id="board"></div>
+  <p id="hud" aria-live="polite">SCORE 0 / 5</p>
+  <button id="start">Start</button>
+  <p style="margin-top:16px">In a hurry? <a href="#work" id="skip">Skip to experience →</a></p>
+</section>
+
+<section id="work" hidden>
+  <h1>Experience</h1>
+  <p>Hi, I'm Gautam, based in Mumbai.</p>
+  <div class="card">
+    <b>Data Analyst · NSE Cogencis</b>
+    <div class="meta">Jan 2025 – Present</div>
+    <ul>
+      <li>Update USD/INR rates, forwards and short forwards.</li>
+      <li>Track banks' savings rates, MCLR, EBLR, Base Rate and PLR.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <b>Customer Service Executive · RBL Bank Credit Cards (via Teleperformance)</b>
+    <div class="meta">Sept 2023 – Nov 2024</div>
+    <ul>
+      <li>Resolved credit card queries on inbound calls.</li>
+      <li>Handled customer messages across RBL Bank's social media accounts, calling customers to resolve serious issues.</li>
+      <li>Supported premium Insignia cardholders over email and phone.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const GOAL = 5, TIME = 8000;
+let score = 0, timer, open = false;
+const rand = n => Math.floor(Math.random() * n);
+
+function makeRound(){
+  const fx = Math.random() < 0.5;
+  const base = fx ? 82 + Math.random() * 8 : 8 + Math.random() * 1.5;
+  const spread = fx ? 0.6 : 0.4;
+  const values = Array.from({length: 9}, () => base + (Math.random() - 0.5) * spread);
+  const bad = rand(9);
+  // typical fat-finger slips
+  const slips = fx ? [v => v - 40, v => v + 10, v => v / 10] : [v => v * 10, v => v + 10, v => v / 10];
+  values[bad] = slips[rand(slips.length)](values[bad]);
+  return {title: fx ? 'USD/INR quotes' : 'MCLR quotes (%)', values, bad, dp: fx ? 4 : 2};
+}
+
+function next(){
+  const r = makeRound();
+  $('label').textContent = r.title;
+  $('board').replaceChildren(...r.values.map((v, i) => {
+    const b = document.createElement('button');
+    b.textContent = v.toFixed(r.dp);
+    b.onclick = () => answer(i === r.bad, b, r.bad);
+    return b;
+  }));
+  open = true;
+  const bar = $('bar');
+  bar.style.transition = 'none'; bar.style.width = '100%';
+  bar.offsetWidth;
+  bar.style.transition = `width ${TIME}ms linear`; bar.style.width = '0';
+  timer = setTimeout(() => answer(false, null, r.bad), TIME);
+}
+
+function answer(ok, button, bad){
+  if (!open) return;
+  open = false; clearTimeout(timer);
+  const bar = $('bar');
+  bar.style.width = getComputedStyle(bar).width; bar.style.transition = 'none';
+  $('board').children[bad].className = 'right';
+  if (ok) {
+    score++;
+    $('hud').textContent = `SCORE ${score} / ${GOAL}`;
+    if (score === GOAL) {
+      $('hud').textContent = 'CLEAN DATA. Experience unlocked ↓';
+      $('work').hidden = false; finish('Play again'); return;
+    }
+    timer = setTimeout(next, 700);
+  } else {
+    if (button) button.className = 'wrong';
+    $('hud').textContent = `${button ? 'Wrong one' : "Time's up"}. That typo just went live. You got ${score}.`;
+    finish('Try again');
+  }
+}
+
+function finish(text){ $('start').textContent = text; $('start').hidden = false; }
+$('start').onclick = () => { score = 0; $('hud').textContent = `SCORE 0 / ${GOAL}`; $('start').hidden = true; next(); };
+$('skip').onclick = e => { e.preventDefault(); $('work').hidden = false; $('work').scrollIntoView({behavior: 'smooth'}); };
+</script>
+</body>
+</html>
